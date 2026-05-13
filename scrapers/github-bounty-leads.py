@@ -12,6 +12,7 @@ import csv
 import datetime as dt
 import json
 import os
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -56,6 +57,43 @@ EXCLUDED_TERMS = {
     "vote manipulation",
 }
 
+DANGEROUS_CSV_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+
+def contains_excluded_term(text: str) -> bool:
+    """Match exclusions on token boundaries so "star" does not match "start"."""
+    normalized = text.lower()
+    for term in EXCLUDED_TERMS:
+        pattern = re.escape(term.lower()).replace(r"\ ", r"\s+")
+        if re.search(rf"(?<![a-z0-9]){pattern}(?![a-z0-9])", normalized):
+            return True
+    return False
+
+
+def sanitize_csv_field(value: object) -> object:
+    if not isinstance(value, str):
+        return value
+    if value.startswith(DANGEROUS_CSV_PREFIXES):
+        return "'" + value
+    stripped = value.lstrip()
+    if stripped != value and stripped.startswith(DANGEROUS_CSV_PREFIXES):
+        return "'" + value
+    return value
+
+
+def is_rate_limit_error(error: HTTPError) -> bool:
+    if error.code != 403:
+        return False
+    if error.headers.get("X-RateLimit-Remaining") == "0":
+        return True
+    if error.headers.get("Retry-After"):
+        return True
+    try:
+        body = error.read().decode("utf-8", errors="replace").lower()
+    except OSError:
+        body = ""
+    return "rate limit" in body or "secondary rate limit" in body
+
 
 def github_get(path: str, params: dict[str, str | int]) -> dict:
     token = os.environ.get("GITHUB_TOKEN")
@@ -96,8 +134,8 @@ def collect_issues(per_query: int = 20) -> list[dict]:
                 continue
             seen.add(key)
             labels = [label["name"] for label in item.get("labels", [])]
-            haystack = " ".join([item["title"], item.get("body") or "", " ".join(labels)]).lower()
-            if any(term in haystack for term in EXCLUDED_TERMS):
+            haystack = " ".join([item["title"], item.get("body") or "", " ".join(labels)])
+            if contains_excluded_term(haystack):
                 continue
             rows.append(
                 {
@@ -135,8 +173,8 @@ def load_existing_csv() -> list[dict]:
 
 
 def is_excluded(row: dict) -> bool:
-    haystack = " ".join([row.get("title", ""), row.get("labels", ""), row.get("repo", "")]).lower()
-    return any(term in haystack for term in EXCLUDED_TERMS)
+    haystack = " ".join([row.get("title", ""), row.get("labels", ""), row.get("repo", "")])
+    return contains_excluded_term(haystack)
 
 
 def score(row: dict) -> int:
@@ -149,7 +187,7 @@ def score(row: dict) -> int:
         points += 15
     if "$" in title or "paid" in title or "reward" in title:
         points += 15
-    if any(term in title for term in EXCLUDED_TERMS):
+    if contains_excluded_term(title):
         points -= 50
     if "documentation" in labels or "docs" in title:
         points += 10
@@ -178,7 +216,10 @@ def write_csv(rows: list[dict]) -> Path:
         for row in rows:
             if is_excluded(row):
                 continue
-            writer.writerow({"score": score(row), **row})
+            output_row = {"score": score(row), **row}
+            writer.writerow(
+                {key: sanitize_csv_field(value) for key, value in output_row.items()}
+            )
     return path
 
 
@@ -263,7 +304,7 @@ def main() -> None:
     try:
         rows = collect_issues()
     except HTTPError as error:
-        if error.code != 403:
+        if not is_rate_limit_error(error):
             raise
         rows = load_existing_csv()
         if not rows:

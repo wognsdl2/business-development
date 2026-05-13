@@ -1,6 +1,6 @@
 # GitHub Based Marketing
 
-Generated: 2026-05-12 07:32 UTC
+Generated: 2026-05-13 11:20 UTC
 
 Issue: https://github.com/ubiquity/business-development/issues/90
 
@@ -26,7 +26,6 @@ This is a research and qualification workflow. It should not be used for automat
 | 60 | `Scottcjn/rustchain-bounties` | [EASY BOUNTY: 1 RTC] Add a CONTRIBUTING.md to any repo missing one | [issue](https://github.com/Scottcjn/rustchain-bounties/issues/1605) |
 | 50 | `Scottcjn/rustchain-bounties` | Write a Review of RustChain — 5 RTC (Good First Issue) | [issue](https://github.com/Scottcjn/rustchain-bounties/issues/443) |
 | 35 | `Scottcjn/rustchain-bounties` | [EASY BOUNTY: 2 RTC] Translate 5 BoTTube Video Descriptions | [issue](https://github.com/Scottcjn/rustchain-bounties/issues/1108) |
-| 35 | `prasenjeet-symon/shipli-ai` | Create a logo for Shipli | [issue](https://github.com/prasenjeet-symon/shipli-ai/issues/2) |
 | 35 | `Scottcjn/rustchain-bounties` | [BOUNTY: 30 RTC] Build a VS Code Extension — RustChain Wallet & Miner Dashboard | [issue](https://github.com/Scottcjn/rustchain-bounties/issues/2868) |
 
 ## Recommended Outreach Angle
